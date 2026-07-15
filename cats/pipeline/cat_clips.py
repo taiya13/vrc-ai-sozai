@@ -363,6 +363,34 @@ class Cats:
             r.solve_2bone("UpperArm" + sname, "Forearm" + sname, tgt, Vector((0, 1, -0.2)))
             r.aim_bone("FrontPaw" + sname, Vector((0, -0.35, -0.94)))
 
+    # ================= 13 PET (touch reaction / 撫でられて喜ぶ) =================
+    def pet(self, r, t, f):
+        # 立ち姿で頭を上げて手にすり寄せ、体を持ち上げてゴロゴロ(小刻み)、
+        # しっぽを高く上げて左右に、耳は前向き、頭を左右にすりつける。ループ安全。
+        purr = 0.4 * S(TAU * 12 * t)        # ゴロゴロの微振動
+        lean = 0.5 + 0.5 * S(TAU * t)       # ゆっくり体を持ち上げる(手に体を預ける)
+        nuzzle = S(TAU * 2 * t)             # 頭を左右にすりつけ
+        r.set_body(loc=(0.004 * S(TAU * t), 0, 0.010 * lean + 0.001 * purr),
+                   pitch=-3 * lean)
+        r.set_euler("Pelvis", x=2 * lean)
+        r.set_euler("Spine2", x=-2 * lean + purr)
+        r.set_euler("Spine3", x=-3 * lean)
+        r.set_euler("Chest", x=-3 * lean, z=3 * nuzzle)
+        # 頭を上げて手にすりよせる
+        r.set_euler("Neck", x=-22 * lean + 2 * purr, z=6 * nuzzle)
+        r.set_euler("Head", x=-14 * lean, y=8 * nuzzle, z=10 * nuzzle)
+        # 耳ぴん(前向き)
+        r.set_euler("Ear_L", y=-16, x=-4)
+        r.set_euler("Ear_R", y=16, x=-4)
+        # ごきげんなしっぽ(高く上げてゆらゆら、先だけ小刻み)
+        tail_up = [55, 30, 16, 8, 5]
+        for i in range(5):
+            tip = 6 * S(TAU * 6 * t) if i >= 3 else 0.0
+            r.set_euler("Tail%d" % (i + 1),
+                        x=tail_up[i],
+                        z=(8 + 4 * i) * S(TAU * t - i * 0.6) + tip)
+        self.plant_all(r)
+
     # ================= registry =================
     def clips(self):
         return [
@@ -379,6 +407,7 @@ class Cats:
             ("Cat_Yawn", 66, self.yawn),
             ("Cat_Sit", 200, self.sit),
             ("Cat_LookAround", 160, self.lookaround),
+            ("Cat_Pet", 120, self.pet),
         ]
 
     def build_all(self, only=None):
