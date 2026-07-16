@@ -74,46 +74,99 @@ text_center(bx, by + 108, "ねこ用おやつ", f(26), RED_D)
 ccx, ccy, cr = 980, 170, 132
 d.ellipse([ccx - cr, ccy - cr, ccx + cr, ccy + cr], fill=WHITE, outline=YEL, width=8)
 
-def chibi_cat(cx, cy, s):
-    # s ~ head radius
-    fur = (250, 248, 244)
-    line = (70, 55, 50)
-    pink = (240, 150, 160)
-    # ears
+def tabby_cat(cx, cy, s):
+    """茶キジトラ白の似顔絵(正面向き)。写真の猫がモデル。"""
+    fur = (180, 148, 108)       # brown tabby base
+    fur_d = (120, 92, 60)       # darker stripe
+    fur_l = (214, 190, 150)     # light highlight
+    white = (250, 248, 244)     # white muzzle/chest
+    line = (74, 56, 44)
+    pink = (226, 150, 150)
+    nose = (196, 118, 120)
+    green = (150, 176, 92)      # green eyes
+    from PIL import Image as _I
+    from PIL import ImageDraw as _ID
+    # draw on an oversampled layer then paste (smoother)
+    S = 3
+    lw, lh = int(s * 3.2 * S), int(s * 3.4 * S)
+    lay = _I.new("RGBA", (lw, lh), (0, 0, 0, 0))
+    p = _ID.Draw(lay)
+    def L(x, y): return (int((x - (cx - s * 1.6)) * S), int((y - (cy - s * 1.7)) * S))
+    def ell(bb, **k): p.ellipse([L(bb[0], bb[1]), L(bb[2], bb[3])], **k)
+    def poly(pts, **k): p.polygon([L(x, y) for x, y in pts], **k)
+    def ln(pts, **k):
+        k = dict(k); k["width"] = int(k.get("width", 1) * S)
+        p.line([L(x, y) for x, y in pts], **k)
+
+    # ears (outer brown, inner pink)
     for sgn in (-1, 1):
-        ex = cx + sgn * s * 0.72
-        ey = cy - s * 0.62
-        d.polygon([(ex - s * 0.34, ey + s * 0.28), (ex + s * 0.30, ey + s * 0.30),
-                   (ex + sgn * 0.05 * s, ey - s * 0.5)], fill=fur, outline=line)
-        d.polygon([(ex - s * 0.16, ey + s * 0.18), (ex + s * 0.16, ey + s * 0.19),
-                   (ex + sgn * 0.03 * s, ey - s * 0.24)], fill=pink)
-    # head
-    d.ellipse([cx - s, cy - s * 0.88, cx + s, cy + s * 0.95], fill=fur, outline=line, width=4)
-    # cheeks blush
-    d.ellipse([cx - s * 0.78, cy + s * 0.12, cx - s * 0.36, cy + s * 0.42], fill=pink)
-    d.ellipse([cx + s * 0.36, cy + s * 0.12, cx + s * 0.78, cy + s * 0.42], fill=pink)
-    # eyes (big, happy)
-    for sgn in (-1, 1):
-        ex = cx + sgn * s * 0.42
-        ey = cy - s * 0.02
-        d.ellipse([ex - s * 0.22, ey - s * 0.30, ex + s * 0.22, ey + s * 0.30],
-                  fill=(45, 40, 40))
-        d.ellipse([ex - s * 0.02, ey - s * 0.24, ex + s * 0.14, ey - s * 0.06],
-                  fill=WHITE)
-    # nose
-    d.polygon([(cx - s * 0.1, cy + s * 0.28), (cx + s * 0.1, cy + s * 0.28),
-               (cx, cy + s * 0.42)], fill=pink)
-    # mouth
-    d.arc([cx - s * 0.22, cy + s * 0.34, cx, cy + s * 0.6], 20, 160, fill=line, width=3)
-    d.arc([cx, cy + s * 0.34, cx + s * 0.22, cy + s * 0.6], 20, 160, fill=line, width=3)
-    # whiskers
+        ex = cx + sgn * s * 0.66
+        ey = cy - s * 0.72
+        poly([(ex - s * 0.42, ey + s * 0.30), (ex + s * 0.40, ey + s * 0.32),
+              (ex + sgn * 0.06 * s, ey - s * 0.44)], fill=fur, outline=line)
+        poly([(ex - s * 0.20, ey + s * 0.20), (ex + s * 0.20, ey + s * 0.21),
+              (ex + sgn * 0.03 * s, ey - s * 0.16)], fill=pink)
+        # ear tufts
+        poly([(ex - s * 0.42, ey + s * 0.30), (ex - s * 0.30, ey + s * 0.30),
+              (ex - s * 0.30, ey - s * 0.10)], fill=fur_l)
+
+    # head (round-ish, brown)
+    ell([cx - s, cy - s * 0.9, cx + s, cy + s], fill=fur, outline=line, width=3)
+    # cheek fur bumps (fluffy sides)
+    ell([cx - s * 1.06, cy + s * 0.05, cx - s * 0.5, cy + s * 0.75], fill=fur, outline=line, width=2)
+    ell([cx + s * 0.5, cy + s * 0.05, cx + s * 1.06, cy + s * 0.75], fill=fur, outline=line, width=2)
+
+    # forehead M-stripes (tabby)
+    for k, sgn in ((0, -1), (1, -1), (0, 1), (1, 1)):
+        x0 = cx + sgn * s * (0.14 + k * 0.22)
+        ln([(x0, cy - s * 0.82), (x0 + sgn * s * 0.06, cy - s * 0.3)], fill=fur_d, width=6)
+    # vertical center stripe
+    ln([(cx, cy - s * 0.86), (cx, cy - s * 0.5)], fill=fur_d, width=5)
+    # side cheek stripes
     for sgn in (-1, 1):
         for k in range(3):
-            yy = cy + s * (0.14 + k * 0.14)
-            d.line([(cx + sgn * s * 0.5, yy), (cx + sgn * s * 1.05, yy - s * 0.06 + k * s * 0.05)],
-                   fill=line, width=2)
+            ln([(cx + sgn * s * (0.55 + 0.14 * k), cy - s * 0.15),
+                (cx + sgn * s * (0.78 + 0.14 * k), cy + s * 0.25)], fill=fur_d, width=5)
 
-chibi_cat(ccx, ccy, 96)
+    # white muzzle + chin (heart-ish)
+    ell([cx - s * 0.5, cy + s * 0.08, cx + s * 0.5, cy + s * 0.92], fill=white)
+    ell([cx - s * 0.34, cy + s * 0.3, cx + s * 0.02, cy + s * 0.86], fill=white)
+    ell([cx - s * 0.02, cy + s * 0.3, cx + s * 0.34, cy + s * 0.86], fill=white)
+
+    # eyes (green, almond, alert but friendly)
+    for sgn in (-1, 1):
+        ex = cx + sgn * s * 0.4
+        ey = cy - s * 0.06
+        ew, eh = s * 0.3, s * 0.26
+        # eye white/rim
+        ell([ex - ew, ey - eh, ex + ew, ey + eh], fill=green, outline=line, width=3)
+        # upper lid shading
+        p.chord([L(ex - ew, ey - eh), L(ex + ew, ey + eh)], 180, 360, fill=fur_d)
+        # pupil (vertical slit)
+        ell([ex - s * 0.08, ey - eh * 0.9, ex + s * 0.08, ey + eh * 0.95], fill=(40, 38, 36))
+        # highlight
+        ell([ex - s * 0.02, ey - eh * 0.5, ex + s * 0.1, ey - eh * 0.05], fill=WHITE)
+
+    # nose (pink triangle) + bridge shading
+    poly([(cx - s * 0.11, cy + s * 0.24), (cx + s * 0.11, cy + s * 0.24),
+          (cx, cy + s * 0.4)], fill=nose, outline=line)
+    ln([(cx, cy + s * 0.4), (cx, cy + s * 0.5)], fill=line, width=3)
+    # mouth
+    p.arc([L(cx - s * 0.24, cy + s * 0.44), L(cx + s * 0.02, cy + s * 0.66)], 20, 160,
+          fill=line, width=3 * S)
+    p.arc([L(cx - s * 0.02, cy + s * 0.44), L(cx + s * 0.24, cy + s * 0.66)], 20, 160,
+          fill=line, width=3 * S)
+    # whisker dots + whiskers
+    for sgn in (-1, 1):
+        for k in range(3):
+            yy = cy + s * (0.34 + k * 0.11)
+            ln([(cx + sgn * s * 0.32, yy), (cx + sgn * s * 0.95, yy - s * 0.08 + k * s * 0.07)],
+               fill=(150, 150, 150), width=2)
+
+    lay = lay.resize((lay.width // S, lay.height // S), _I.LANCZOS)
+    img.alpha_composite(lay, (int(cx - s * 1.6), int(cy - s * 1.7)))
+
+tabby_cat(ccx, ccy - 6, 104)
 
 # ---- flavor badge (tuna, generic word) far right ----
 bx2, by2 = 1260, 170
