@@ -80,17 +80,18 @@ class Cats:
     WALK_SPEED = 0.271  # m/s — move the cat's transform at this speed while Walk plays
 
     def walk(self, r, t, f):
-        duty, A, lift = 0.6, 0.065, 0.035
+        # 軽やかな足取り: 左右の揺れ(sway/roll/yaw)は控えめ、足はしっかり上げる
+        duty, A, lift = 0.6, 0.065, 0.042
         ph = {"LH": 0.0, "LF": 0.25, "RH": 0.5, "RF": 0.75}
-        bob = 0.004 * S(TAU * 2 * t + 0.6)
-        sway = 0.0045 * S(TAU * t + 0.25)
-        r.set_body(loc=(sway, 0, -0.002 + bob),
-                   pitch=0.8 * S(TAU * 2 * t), roll=1.2 * S(TAU * t + 1.8), yaw=1.5 * S(TAU * t))
-        r.set_euler("Pelvis", z=3.0 * S(TAU * t))
-        r.set_euler("Spine2", z=-1.5 * S(TAU * t), x=0.5 * S(TAU * 2 * t))
-        r.set_euler("Chest", z=-2.0 * S(TAU * t))
-        r.set_euler("Neck", x=1.5 * S(TAU * 2 * t + 1.2), z=-1.5 * S(TAU * t))
-        r.set_euler("Head", x=-1.5 * S(TAU * 2 * t + 1.2), z=1.0 * S(TAU * t))
+        bob = 0.003 * S(TAU * 2 * t + 0.6)
+        sway = 0.0016 * S(TAU * t + 0.25)
+        r.set_body(loc=(sway, 0, -0.001 + bob),
+                   pitch=0.6 * S(TAU * 2 * t), roll=0.5 * S(TAU * t + 1.8), yaw=0.7 * S(TAU * t))
+        r.set_euler("Pelvis", z=1.4 * S(TAU * t))
+        r.set_euler("Spine2", z=-0.7 * S(TAU * t), x=0.4 * S(TAU * 2 * t))
+        r.set_euler("Chest", z=-0.9 * S(TAU * t))
+        r.set_euler("Neck", x=1.2 * S(TAU * 2 * t + 1.2), z=-0.7 * S(TAU * t))
+        r.set_euler("Head", x=-1.2 * S(TAU * 2 * t + 1.2), z=0.5 * S(TAU * t))
         for i in range(5):
             r.set_euler("Tail%d" % (i + 1), x=(10 if i == 0 else 3) + 1.5 * S(TAU * 2 * t - i),
                         z=6 * S(TAU * t - i * 0.9))
@@ -269,29 +270,30 @@ class Cats:
         self.sit_base(r, 1.0, breathe=(t, 4))
         lick = S(TAU * 9 * t)
         # head down-left toward raised left paw
-        r.set_euler("Neck", x=14 + 3 * lick, z=13)
-        r.set_euler("Head", x=34 + 5 * lick, z=16)
+        r.set_euler("Neck", x=16 + 3 * lick, z=14)
+        r.set_euler("Head", x=40 + 5 * lick, z=18)
         r.set_euler("Jaw", x=5 + 4 * S(TAU * 9 * t + 1.0))
         r.set_euler("Ear_L", y=-10)
         r.set_euler("Ear_R", y=6)
         # left front paw raised toward the mouth
         r.set_euler("Scapula_L", x=self.k_scap * -4)
         jaw = r.head_pos("Jaw")
-        tgt = jaw + Vector((0.012, -0.012 - 0.004 * lick, -0.052))
-        r.solve_2bone("UpperArm_L", "Forearm_L", tgt, Vector((0, 1, 0.25)))
-        r.aim_bone("FrontPaw_L", Vector((0.15, -0.55, 0.82)))
+        # 体・胸に前腕がめり込まないよう、目標を外側(+x)・前方(-y)に逃がす
+        tgt = jaw + Vector((0.026, -0.030 - 0.004 * lick, -0.050))
+        r.solve_2bone("UpperArm_L", "Forearm_L", tgt, Vector((0.45, 1, 0.2)))
+        r.aim_bone("FrontPaw_L", Vector((0.2, -0.5, 0.84)))
 
     # ================= 12 LOOK AROUND =================
     def lookaround(self, r, t, f):
         # yaw path: 0 -> left -> hold -> right -> hold -> 0
         yawc = (ramp(t, 0.06, 0.2) - 2 * ramp(t, 0.38, 0.58) + ramp(t, 0.78, 0.94))
-        yaw = 38 * yawc
-        tilt = 6 * pulse(t, 0.2, 0.38) - 5 * pulse(t, 0.58, 0.78)
+        yaw = 21 * yawc  # 大きすぎるとあご周りが潰れるため控えめに
+        tilt = 4 * pulse(t, 0.2, 0.38) - 4 * pulse(t, 0.58, 0.78)
         r.set_body(loc=(0.004 * yawc, 0, 0.0015 * S(TAU * 2 * t)))
         self.breathing(r, t, 5, amp=0.9)
-        r.set_euler("Chest", z=4 * yawc)
-        r.set_euler("Neck", x=-4 * abs(yawc), z=yaw * 0.45)
-        r.set_euler("Head", x=-3 * abs(yawc) + tilt * 0.3, y=tilt, z=yaw * 0.55)
+        r.set_euler("Chest", z=5 * yawc)
+        r.set_euler("Neck", x=-4 * abs(yawc), z=yaw * 0.55)
+        r.set_euler("Head", x=-3 * abs(yawc) + tilt * 0.3, y=tilt, z=yaw * 0.45)
         r.set_euler("Ear_L", y=-6 * yawc, x=2 * S(TAU * 3 * t))
         r.set_euler("Ear_R", y=-6 * yawc, x=2 * S(TAU * 3 * t + 1))
         self.tail_relax(r, t, cycles=1.0, amp=8, up=5, phase=1.0)
